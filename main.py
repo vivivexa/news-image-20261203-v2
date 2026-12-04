@@ -27,7 +27,7 @@ def here():
 
 
 def destination():
-    folder = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    folder = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     return os.path.join(folder, "entry.png")
 
 
@@ -55,6 +55,8 @@ def validate_png(blob):
         if zlib.crc32(blob[offset + 4:data_end]) & 0xFFFFFFFF != stored_crc:
             raise ValueError("PNG chunk CRC mismatch")
         if kind == b"IHDR":
+            if seen_ihdr or offset != len(SIGNATURE):
+                raise ValueError("IHDR must be the first chunk")
             seen_ihdr = True
             width, height = struct.unpack(">II", blob[offset + 8:offset + 16])
             if not (0 < width <= LIMIT_EDGE and 0 < height <= LIMIT_EDGE):
